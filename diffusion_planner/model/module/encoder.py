@@ -34,33 +34,35 @@ class Encoder(nn.Module):
         encoder_outputs = {}
 
         # agents
-        neighbors = inputs['neighbor_agents_past']
+        neighbors = inputs['neighbor_agents_past']# [1,32,21,11]
 
         # static objects
-        static = inputs['static_objects']
+        static = inputs['static_objects']# [1,5,10]
 
         # vector maps
         lanes = inputs['lanes']
         lanes_speed_limit = inputs['lanes_speed_limit']
         lanes_has_speed_limit = inputs['lanes_has_speed_limit']
 
-        B = neighbors.shape[0]
-
+        B = neighbors.shape[0]# 1
+        # 每个邻居的192维特征向量[1,32,192]；掩码无效为true[1,32]；位置坐标[1,32,7]最后一帧
         encoding_neighbors, neighbors_mask, neighbor_pos = self.neighbor_encoder(neighbors)
+        #每个静态物体的192维特征[1,5,192];掩码[1,5];位置坐标[1,5,7]
         encoding_static, static_mask, static_pos = self.static_encoder(static)
+        # 每个车道的192维特征[1,70,192];掩码[1,70];位置坐标[1,70,7]中间点第10个
         encoding_lanes, lanes_mask, lane_pos = self.lane_encoder(lanes, lanes_speed_limit, lanes_has_speed_limit)
 
-        encoding_input = torch.cat([encoding_neighbors, encoding_static, encoding_lanes], dim=1)
+        encoding_input = torch.cat([encoding_neighbors, encoding_static, encoding_lanes], dim=1)# [1,107,192]
 
-        encoding_pos = torch.cat([neighbor_pos, static_pos, lane_pos], dim=1).view(B * self.token_num, -1)
-        encoding_mask = torch.cat([neighbors_mask, static_mask, lanes_mask], dim=1).view(-1)
-        encoding_pos = self.pos_emb(encoding_pos[~encoding_mask])
-        encoding_pos_result = torch.zeros((B * self.token_num, self.hidden_dim), device=encoding_pos.device)
-        encoding_pos_result[~encoding_mask] = encoding_pos  # Fill in valid parts
+        encoding_pos = torch.cat([neighbor_pos, static_pos, lane_pos], dim=1).view(B * self.token_num, -1)#[107,7]
+        encoding_mask = torch.cat([neighbors_mask, static_mask, lanes_mask], dim=1).view(-1)#[107]
+        encoding_pos = self.pos_emb(encoding_pos[~encoding_mask])# [101,192]   只计算有效的，维度1不定
+        encoding_pos_result = torch.zeros((B * self.token_num, self.hidden_dim), device=encoding_pos.device)# [107,192]
+        encoding_pos_result[~encoding_mask] = encoding_pos  # Fill in valid # [107,192]parts
 
-        encoding_input = encoding_input + encoding_pos_result.view(B, self.token_num, -1)
+        encoding_input = encoding_input + encoding_pos_result.view(B, self.token_num, -1)# [1,107,192]
 
-        encoder_outputs['encoding'] = self.fusion(encoding_input, encoding_mask.view(B, self.token_num))
+        encoder_outputs['encoding'] = self.fusion(encoding_input, encoding_mask.view(B, self.token_num))# [1,107,192]
 
         return encoder_outputs
 

@@ -53,6 +53,19 @@ class Diffusion_Planner_Encoder(nn.Module):
         nn.init.normal_(self.encoder.lane_encoder.traffic_emb.weight, std=0.02)
 
     def forward(self, inputs):
+        '''
+        数据组成： 字典  长度9
+        neighbor_agents_past:torch.Size([1, 32, 21, 11])
+        ego_current_state':torch.Size([1, 10])
+        static_objects:orch.Size([1, 5, 10])
+        lanes:torch.Size([1, 70, 20, 12])
+        lanes_speed_limit:torch.Size([1, 70, 1])
+        lanes_has_speed_limit:torch.Size([1, 70, 1])
+        route_lanes:torch.Size([1, 25, 20, 12])
+        route_lanes_speed_limit:torch.Size([1, 25, 1])
+        route_lanes_has_speed_limit:torch.Size([1, 25, 1])
+        输出：encoder_outputs["encoding"].shape     torch.Size([1, 107, 192])
+        '''
 
         encoder_outputs = self.encoder(inputs)
 

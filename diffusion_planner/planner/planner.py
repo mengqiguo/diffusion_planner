@@ -42,16 +42,16 @@ class DiffusionPlanner(AbstractPlanner):
         if device == "cuda":
             assert torch.cuda.is_available(), "cuda is not available"
             
-        self._future_horizon = future_trajectory_sampling.time_horizon # [s] 
+        self._future_horizon = future_trajectory_sampling.time_horizon # [s] 8.0
         self._step_interval = future_trajectory_sampling.time_horizon / future_trajectory_sampling.num_poses # [s]
         
         self._config = config
-        self._ckpt_path = ckpt_path
+        self._ckpt_path = ckpt_path# 加载模型路径
 
-        self._past_trajectory_sampling = past_trajectory_sampling
-        self._future_trajectory_sampling = future_trajectory_sampling
+        self._past_trajectory_sampling = past_trajectory_sampling#20,0.1,2
+        self._future_trajectory_sampling = future_trajectory_sampling# 80 0.1 8
 
-        self._ema_enabled = enable_ema
+        self._ema_enabled = enable_ema# true
         self._device = device
 
         self._planner = Diffusion_Planner(config)
